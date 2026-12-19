@@ -9,7 +9,7 @@ using namespace std;
 struct City
 {
     int id;
-    char name[30];
+    string name;
 
     int x, y;
 
@@ -153,14 +153,14 @@ struct Graph
 
         float trafficFactor;
 
-        trafficFactor = 1 + road->trafficPercent / 100.0;
+        trafficFactor = 1 + road->trafficPercent / 100.0; //Traffic increase in %age
 
 
         int destination = road->destination;
 
         float weatherFactor;
 
-        weatherFactor = (cities[source].weatherMultiplier + cities[destination].weatherMultiplier) / 2.0;
+        weatherFactor = (cities[source].weatherMultiplier + cities[destination].weatherMultiplier) / 2.0; //Average Weather
 
 
         float finalTime;
@@ -170,6 +170,65 @@ struct Graph
         return finalTime;
     }
 
+    const int INF = 99999;
+    int findMin(float dist[], bool visited[], int size)
+{
+    int minIndex = -1;
+
+    for(int i = 0; i < size; i++)
+    {
+        if(!visited[i])
+        {
+            if(minIndex == -1 || dist[i] < dist[minIndex])
+            {
+                minIndex = i;
+            }
+        }
+    }
+
+    return minIndex;
+}
+    //DIJKSTRA'S ALGORITHM
+    void dijkstra(int source){
+        int c = totalCities;
+        float dist[c];
+        bool visited[c];
+        int shortest = INF;
+        //1) Initialise all distances to INF and source distance to 0
+        for(int i = 0; i < c; i++){
+            dist[i] = INF;
+            visited[i] = false;
+        }
+        dist[source] = 0;
+        for(int i = 0; i < c - 1; i++){
+            //2)Find the shortest distance and visit it
+            int u = findMin(dist, visited, c);
+            if(u == -1) break;
+            visited[u] = true;
+
+            //3) Access the current node's adjacent nodes (through adjacency list) and find new distances 
+            EdgeNode* p = head[u];
+            while(p != NULL)
+            {
+                int adjNode = p -> destination;
+                float newDistance = dist[u] + calculateTravelTime(u, p);
+                if(!visited[adjNode] && newDistance < dist[adjNode])
+                {
+                    dist[adjNode] = newDistance;
+                }
+                p = p -> next;
+            }
+
+        }
+        cout << "\nShortest travel times from " << cities[source].name << ":\n";
+
+    for(int i = 0; i < totalCities; i++)
+    {
+    cout << cities[i].name << " : "
+         << dist[i] << " hours\n";
+    }
+        
+    }
 
     // DISPLAY ADJACENCY LIST
     void displayGraph()
@@ -206,6 +265,8 @@ int main()
     g.loadDataset("network_data.txt");
 
     g.displayGraph();
+
+    g.dijkstra(0);
 
     return 0;
 }
