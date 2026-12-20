@@ -33,7 +33,111 @@ struct EdgeNode
     EdgeNode* next;
 };
 
+struct HeapNode
+{
+    int cityID;
+    float distance;
+};
 
+class MinHeap
+{
+private:
+    HeapNode* arr;
+    int size;
+    int capacity;
+
+    void heapifyUp(int index)
+    {
+        while(index > 0)
+        {
+            int parent = (index - 1) / 2;
+
+            if(arr[index].distance < arr[parent].distance)
+            {
+                HeapNode temp = arr[index];
+                arr[index] = arr[parent];
+                arr[parent] = temp;
+
+                index = parent;
+            }
+            else
+                break;
+        }
+    }
+
+    void heapifyDown(int index)
+    {
+        while(true)
+        {
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+            int smallest = index;
+
+            if(left < size && arr[left].distance < arr[smallest].distance)
+                smallest = left;
+
+            if(right < size && arr[right].distance < arr[smallest].distance)
+                smallest = right;
+
+            if(smallest != index)
+            {
+                HeapNode temp = arr[index];
+                arr[index] = arr[smallest];
+                arr[smallest] = temp;
+
+                index = smallest;
+            }
+            else
+                break;
+        }
+    }
+
+public:
+    MinHeap(int cap)
+    {
+        capacity = cap;
+        size = 0;
+        arr = new HeapNode[capacity];
+    }
+
+    void insert(int cityID, float distance)
+    {
+        if(size == capacity)
+        {
+            capacity *= 2;
+            HeapNode* newArr = new HeapNode[capacity];
+
+            for(int i = 0; i < size; i++)
+                newArr[i] = arr[i];
+
+            delete[] arr;
+            arr = newArr;
+        }
+
+        arr[size].cityID = cityID;
+        arr[size].distance = distance;
+
+        heapifyUp(size);
+        size++;
+    }
+
+    HeapNode extractMin()
+    {
+        HeapNode result = arr[0];
+        arr[0] = arr[size - 1];
+        size--;
+
+        if(size > 0)
+            heapifyDown(0);
+
+        return result;
+    }
+
+    bool isEmpty()
+    {
+        return size == 0;
+    }
+};
 // GRAPH STRUCTURE
 struct Graph
 {
@@ -171,64 +275,69 @@ struct Graph
     }
 
     const int INF = 99999;
-    int findMin(float dist[], bool visited[], int size)
-{
-    int minIndex = -1;
-
-    for(int i = 0; i < size; i++)
-    {
-        if(!visited[i])
-        {
-            if(minIndex == -1 || dist[i] < dist[minIndex])
-            {
-                minIndex = i;
-            }
-        }
-    }
-
-    return minIndex;
-}
     //DIJKSTRA'S ALGORITHM
-    void dijkstra(int source){
-        int c = totalCities;
-        float dist[c];
-        bool visited[c];
-        int shortest = INF;
-        //1) Initialise all distances to INF and source distance to 0
-        for(int i = 0; i < c; i++){
-            dist[i] = INF;
-            visited[i] = false;
-        }
-        dist[source] = 0;
-        for(int i = 0; i < c - 1; i++){
-            //2)Find the shortest distance and visit it
-            int u = findMin(dist, visited, c);
-            if(u == -1) break;
-            visited[u] = true;
+    void dijkstra(int source)
+{
+    int c = totalCities;
+    float dist[100];
+    bool visited[100];
+    int parent[100];
 
-            //3) Access the current node's adjacent nodes (through adjacency list) and find new distances 
-            EdgeNode* p = head[u];
-            while(p != NULL)
+    // Initialize arrays
+    for(int i = 0; i < c; i++)
+    {
+        dist[i] = INF;
+        visited[i] = false;
+        parent[i] = -1;
+    }
+
+    dist[source] = 0;
+
+    // Create heap and insert source
+    MinHeap heap(100);
+    heap.insert(source, 0);
+
+    // Process cities while heap is not empty
+    while(!heap.isEmpty())
+    {
+        HeapNode current = heap.extractMin();
+        int u = current.cityID;
+
+        // Skip outdated entries
+        if(current.distance != dist[u] || visited[u])
+            continue;
+        
+        visited[u] = true;
+
+        // Traverse adjacent roads
+        EdgeNode* p = head[u];
+
+        while(p != NULL)
+        {
+            int adjNode = p->destination;
+            float newDistance = dist[u] + calculateTravelTime(u, p);
+
+            if(!visited[adjNode] && newDistance < dist[adjNode])
             {
-                int adjNode = p -> destination;
-                float newDistance = dist[u] + calculateTravelTime(u, p);
-                if(!visited[adjNode] && newDistance < dist[adjNode])
-                {
-                    dist[adjNode] = newDistance;
-                }
-                p = p -> next;
+                dist[adjNode] = newDistance;
+                parent[adjNode] = u;
+
+                // Insert improved distance into heap
+                heap.insert(adjNode, newDistance);
             }
 
+            p = p->next;
         }
-        cout << "\nShortest travel times from " << cities[source].name << ":\n";
+    }
 
-    for(int i = 0; i < totalCities; i++)
+    // Display shortest travel times
+    cout << "\nShortest travel times from " << cities[source].name << ":\n";
+
+    for(int i = 0; i < c; i++)
     {
-    cout << cities[i].name << " : "
-         << dist[i] << " hours\n";
+        cout << cities[i].name << " : " << dist[i] << " hours\n";
     }
-        
-    }
+}
 
     // DISPLAY ADJACENCY LIST
     void displayGraph()
