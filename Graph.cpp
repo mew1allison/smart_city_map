@@ -102,6 +102,8 @@ public:
 
     void insert(int cityID, float distance)
     {
+        //Our MinHeap contains previous distances of cities too, so if size exceeds capacity, we 
+        //create a new array and copy elements into it
         if(size == capacity)
         {
             capacity *= 2;
@@ -114,10 +116,11 @@ public:
             arr = newArr;
         }
 
+        //Size keeps track of current no of entries
         arr[size].cityID = cityID;
         arr[size].distance = distance;
 
-        heapifyUp(size);
+        heapifyUp(size); //Start from the current node
         size++;
     }
 
@@ -297,7 +300,7 @@ struct Graph
     MinHeap heap(100);
     heap.insert(source, 0);
 
-    // Process cities while heap is not empty
+    // Process cities while heap is not empty (heap stores entries waiting to be processed)
     while(!heap.isEmpty())
     {
         HeapNode current = heap.extractMin();
